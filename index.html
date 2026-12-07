@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e4620">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="درع الغابة">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>درع الغابة - مستشار تقليم الزيتون السوري</title>
+<style>
+    :root {
+        --primary: #1e4620;
+        --primary-dark: #0f2911;
+        --primary-light: #38663a;
+        --gold: #e5a93c;
+        --accent: #d97706;
+        --danger: #dc2626;
+        --bg: #f1f5f0;
+        --card: #ffffff;
+        --text: #1f2937;
+        --border: #dce5da;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #0f1a10;
+            --card: #1a2a1c;
+            --text: #e8ebe8;
+            --border: #2d3d2f;
+        }
+        body { background: var(--bg); color: var(--text); }
+        .card, .modal-content { background: var(--card); border-color: var(--border); }
+        select, input[type="password"], input[type="text"], input[type="url"] {
+            background: #0f1a10; color: var(--text); border-color: #3d4a3e;
+        }
+        label { color: #c8d4c7; }
+        .radio-option label { background: #0f1a10; color: #c8d4c7; border-color: #3d4a3e; }
+        .radio-option input:checked + label { background: #1d3a20; color: #a7d8a5; border-color: #7bc07a; }
+        .gps-bar { background: #16201a; border-color: var(--border); color: #c8d4c7; }
+        .upload-zone { background: #16201a; border-color: #3d4a3e; color: var(--text); }
+        .upload-zone:hover { background: #1a2a1c; border-color: #7bc07a; }
+        .result-box { background: #16201a; color: var(--text); border-right-color: #a7d8a5; }
+        .btn-secondary { background: #1d3a20; color: #a7d8a5; }
+        .tab-btn { background: #0f1a10; color: #c8d4c7; border-color: #3d4a3e; }
+        .offline-banner { background: #3b1414; color: #fecaca; border-color: #7f1d1d; }
+        .card-title, .modal-title { color: #a7d8a5; }
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 60px; -webkit-tap-highlight-color: transparent; }
+
+    /* --- Offline Banner --- */
+    .offline-banner {
+        display: none; background: #fef2f2; color: #991b1b;
+        border-bottom: 1px solid #fecaca; text-align: center;
+        padding: 8px 12px; font-size: 0.85rem; font-weight: 700;
+    }
+
+    /* --- Splash --- */
+    #splashScreen {
+        position: fixed; inset: 0; z-index: 9999;
+        background: radial-gradient(circle at top right, #235326 0%, #122e14 60%, #091a0a 100%);
+        color: #fff; display: flex; flex-direction: column; align-items: center;
+        justify-content: space-between; padding: 28px 20px 24px; text-align: center;
+        overflow-y: auto; transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #splashScreen.hide { opacity: 0; transform: scale(1.03); pointer-events: none; }
+
+    #closeSplashBtn {
+        position: fixed; top: 16px; left: 16px;
+        width: 40px; height: 40px; border-radius: 50%;
+        background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.3);
+        color: #fff; font-size: 1.15rem; cursor: pointer;
+        display: none; align-items: center; justify-content: center;
+        z-index: 10001; transition: background 0.2s;
+    }
+    #closeSplashBtn:hover { background: rgba(255,255,255,0.25); }
+
+    .splash-top-tag {
+        background: rgba(229, 169, 60, 0.16); border: 1px solid rgba(229, 169, 60, 0.45);
+        color: #f8d486; padding: 6px 16px; border-radius: 999px; font-size: 0.82rem;
+        font-weight: 700; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .emblem-wrapper { position: relative; width: 120px; height: 120px; margin: 14px auto 10px;
+        display: flex; align-items: center; justify-content: center; }
+    .emblem-glow { position: absolute; inset: -8px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(229,169,60,0.35) 0%, transparent 70%);
+        animation: pulseGlow 2.8s infinite ease-in-out; }
+    @keyframes pulseGlow {
+        0%, 100% { transform: scale(0.95); opacity: 0.7; }
+        50% { transform: scale(1.08); opacity: 1; }
+    }
+    .splash-title { margin: 4px 0 6px; font-size: 1.75rem; font-weight: 800;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+    .splash-subtitle { margin: 0 auto 16px; max-width: 440px; font-size: 0.95rem;
+        line-height: 1.65; color: #d9ead8; }
+    .mission-cards { display: grid; grid-template-columns: 1fr; gap: 10px;
+        width: 100%; max-width: 460px; margin: 0 auto 18px; text-align: right; }
+    .mission-item { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14);
+        backdrop-filter: blur(6px); border-radius: 14px; padding: 11px 14px;
+        display: flex; align-items: center; gap: 12px; }
+    .mission-icon { width: 38px; height: 38px; border-radius: 10px;
+        background: rgba(229,169,60,0.2); color: #fbd38d;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.25rem; flex-shrink: 0; }
+    .mission-text strong { display: block; font-size: 0.92rem; color: #fff; margin-bottom: 2px; }
+    .mission-text span { font-size: 0.8rem; color: #c5dec4; line-height: 1.4; display: block; }
+    .enter-btn {
+        width: 100%; max-width: 460px; padding: 15px 20px; border: none; border-radius: 14px;
+        background: linear-gradient(135deg, #e5a93c, #c88619); color: #102411;
+        font-size: 1.08rem; font-weight: 800; cursor: pointer;
+        box-shadow: 0 8px 22px rgba(229,169,60,0.35); display: flex;
+        align-items: center; justify-content: center; gap: 10px;
+        transition: transform 0.2s, box-shadow 0.2s; margin: 0 auto;
+    }
+    .enter-btn:active { transform: scale(0.98); }
+    .splash-footer { margin-top: 14px; font-size: 0.78rem; color: #9ec09d; }
+
+    /* --- Header --- */
+    header {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: #fff; padding: 14px 16px; display: flex; align-items: center;
+        justify-content: space-between; box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+        position: sticky; top: 0; z-index: 100;
+    }
+    .header-brand { display: flex; align-items: center; gap: 10px; text-align: right; }
+    .header-brand h1 { margin: 0; font-size: 1.12rem; }
+    .header-brand p { margin: 2px 0 0; font-size: 0.76rem; opacity: 0.88; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
+    .about-badge-btn {
+        background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28);
+        color: #fff; padding: 6px 10px; border-radius: 10px;
+        font-size: 0.78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .install-btn {
+        background: var(--gold); border: none; color: #102411;
+        padding: 6px 10px; border-radius: 10px; font-size: 0.78rem;
+        font-weight: 800; cursor: pointer; display: none; white-space: nowrap;
+    }
+
+    /* --- Layout & Cards --- */
+    .container { max-width: 600px; margin: 14px auto; padding: 0 12px; }
+    .card {
+        background: var(--card); border-radius: 16px; padding: 16px;
+        margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        border: 1px solid var(--border);
+    }
+    .card-title { font-weight: 700; color: var(--primary); margin: 0 0 12px;
+        font-size: 1.05rem; display: flex; align-items: center; justify-content: space-between; }
+
+    label { display: block; font-size: 0.88rem; font-weight: 600;
+        margin-bottom: 5px; color: #374151; }
+    select, input[type="password"], input[type="text"], input[type="url"] {
+        width: 100%; padding: 10px; border-radius: 10px; border: 1.5px solid #cbd5e1;
+        font-size: 0.92rem; background: #fff; margin-bottom: 12px;
+    }
+    select:focus, input:focus { outline: none; border-color: var(--primary); }
+
+    /* --- Radio Group --- */
+    .radio-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .radio-option input { display: none; }
+    .radio-option label {
+        display: block; text-align: center; padding: 9px 6px; border-radius: 10px;
+        border: 1.5px solid #cbd5e1; background: #f8fafc; cursor: pointer;
+        font-size: 0.85rem; margin: 0; transition: all 0.2s;
+    }
+    .radio-option input:checked + label {
+        background: #e8f5e9; border-color: var(--primary); color: var(--primary); font-weight: 700;
+    }
+
+    /* --- GPS Bar --- */
+    .gps-bar {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+        padding: 8px 12px; font-size: 0.82rem; color: #4b5563;
+    }
+    .gps-btn {
+        background: var(--primary); color: #fff; border: none; border-radius: 8px;
+        padding: 6px 10px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+        white-space: nowrap; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .gps-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    /* --- Upload & Canvas --- */
+    .upload-zone {
+        border: 2px dashed #9ca3af; border-radius: 14px; padding: 24px 14px;
+        text-align: center; cursor: pointer; background: #f9fafb; transition: all 0.2s;
+        margin-bottom: 0;
+    }
+    .upload-zone:hover { border-color: var(--primary); background: #f0fdf4; }
+    .upload-icon { font-size: 2.2rem; display: block; margin-bottom: 6px; }
+
+    .canvas-wrapper {
+        display: none; margin-top: 12px; border-radius: 12px; overflow: hidden;
+        border: 1px solid var(--border); background: #000; text-align: center;
+    }
+    #treeCanvas { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+
+    .view-tabs { display: flex; gap: 8px; margin-top: 10px; }
+    .tab-btn {
+        flex: 1; padding: 8px; border-radius: 8px; border: 1.5px solid #cbd5e1;
+        background: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* --- Buttons --- */
+    .btn {
+        width: 100%; padding: 13px; border: none; border-radius: 12px;
+        font-size: 0.98rem; font-weight: 700; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.99); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: #fff; }
+    .btn-secondary { background: #e8f5e9; color: var(--primary); margin-top: 8px; }
+    .btn-audio { background: var(--accent); color: #fff; margin-top: 12px; }
+
+    /* --- Loader --- */
+    .loader { display: none; text-align: center; padding: 20px; font-weight: 600; color: var(--primary); }
+    .spinner {
+        width: 38px; height: 38px; border: 4px solid #dce5da; border-top-color: var(--primary);
+        border-radius: 50%; animation: spin 0.9s linear infinite; margin: 0 auto 10px;
+    }
+    .mini-spinner {
+        width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.4);
+        border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* --- Result Box --- */
+    .result-box {
+        background: #f8faf8; border-right: 4px solid var(--primary);
+        padding: 14px; border-radius: 10px; line-height: 1.75;
+        font-size: 0.94rem; white-space: pre-wrap;
+    }
+
+    /* --- Modal --- */
+    .modal-overlay {
+        position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 10000;
+        display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-content {
+        background: var(--card); border-radius: 16px; padding: 20px;
+        width: 100%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+        border: 1px solid var(--border);
+    }
+    .modal-title { margin: 0 0 14px; font-size: 1.08rem; color: var(--primary); }
+    .modal-btns { display: flex; gap: 10px; margin-top: 6px; }
+    .modal-btns .btn { margin-top: 0; padding: 10px; }
+</style>
+</head>
+<body>
+
+<div id="offlineBanner" class="offline-banner">⚠️ أنت تعمل حالياً بدون اتصال بالإنترنت (الوضع المحلي)</div>
+
+<!-- شاشة الترحيب -->
+<div id="splashScreen">
+    <button id="closeSplashBtn" aria-label="رجوع للتطبيق">✕</button>
+    <div class="splash-top-tag">🌿 مبادرة درع الغابة الرقمية</div>
+    <div>
+        <div class="emblem-wrapper">
+            <div class="emblem-glow"></div>
+            <svg width="96" height="96" viewBox="0 0 100 100" fill="none">
+                <path d="M50 8L86 24V50C86 73 70 88 50 94C30 88 14 73 14 50V24L50 8Z" fill="#1e4620" stroke="#e5a93c" stroke-width="4"/>
+                <path d="M50 74V38M50 56L34 44M50 48L66 36" stroke="#e5a93c" stroke-width="4" stroke-linecap="round"/>
+                <circle cx="34" cy="42" r="5" fill="#a7f3d0"/>
+                <circle cx="66" cy="34" r="5" fill="#a7f3d0"/>
+                <circle cx="50" cy="30" r="6" fill="#a7f3d0"/>
+            </svg>
+        </div>
+        <h1 class="splash-title">درع الغابة</h1>
+        <p class="splash-subtitle">المستشار الذكي لتقليم ورعاية أشجار الزيتون السوري بالاعتماد على الرؤية الحاسوبية والخبرة الزراعية المحلية.</p>
+    </div>
+
+    <div class="mission-cards">
+        <div class="mission-item">
+            <div class="mission-icon">📸</div>
+            <div class="mission-text">
+                <strong>تصوير وتحليل فوري</strong>
+                <span>التقط صورة لشجرة الزيتون لتحديد الأغصان اليابسة والمتشابكة والسرطانات.</span>
+            </div>
+        </div>
+        <div class="mission-item">
+            <div class="mission-icon">🌱</div>
+            <div class="mission-text">
+                <strong>مخصص للأصناف السورية</strong>
+                <span>توصيات تراعي الصنف (صوراني، خضيري، دعيبلي، زيتي) ونوع الزراعة البعلية أو المروية.</span>
+            </div>
+        </div>
+        <div class="mission-item">
+            <div class="mission-icon">📱</div>
+            <div class="mission-text">
+                <strong>يعمل كتطبيق مستقل (PWA)</strong>
+                <span>يمكنك تثبيته على شاشة هاتفك والوصول إليه بسرعة في الحقل.</span>
+            </div>
+        </div>
+    </div>
+
+    <button class="enter-btn" id="enterAppBtn">ابدأ الاستشارة الزراعية <span>←</span></button>
+    <div class="splash-footer">تطوير مخصص لدعم المزارع السوري وحماية الثروة الشجرية</div>
+</div>
+
+<!-- الرأس -->
+<header>
+    <div class="header-brand">
+        <span style="font-size:1.6rem;">🫒</span>
+        <div>
+            <h1>درع الغابة</h1>
+            <p>مستشار تقليم الزيتون السوري</p>
+        </div>
+    </div>
+    <div class="header-actions">
+        <button class="install-btn" id="installAppBtn">📲 تثبيت</button>
+        <button class="about-badge-btn" id="keySettingsBtn" title="إعدادات المفتاح">⚙️</button>
+        <button class="about-badge-btn" id="showSplashBtn">حول</button>
+    </div>
+</header>
+
+<!-- النافذة المنبثقة (Modal) لإدارة المفتاح -->
+<div class="modal-overlay" id="keyModal">
+    <div class="modal-content">
+        <h3 class="modal-title">⚙️ إدارة مفتاح الذكاء الاصطناعي</h3>
+
+        <!-- الخطوة 1: طلب الرقم السري -->
+        <div id="stepVerifyPin" style="display:none;">
+            <label for="verifyPinInput">أدخل الرقم السري الحالي لتغيير المفتاح:</label>
+            <input type="password" id="verifyPinInput" placeholder="الرقم السري..." dir="ltr">
+            <div class="modal-btns">
+                <button class="btn btn-secondary" onclick="closeKeyModal()">إلغاء</button>
+                <button class="btn btn-primary" id="verifyPinBtn">تحقق</button>
+            </div>
+        </div>
+
+        <!-- الخطوة 2: إدخال المفتاح الجديد والرقم السري -->
+        <div id="stepSetKey" style="display:none;">
+            <label for="newApiKeyInput">مفتاح API الجديد:</label>
+            <input type="text" id="newApiKeyInput" placeholder="AIzaSy..." dir="ltr">
+
+            <label for="newPinInput">الرقم السري الجديد:</label>
+            <input type="password" id="newPinInput" placeholder="****" dir="ltr">
+
+            <div class="modal-btns">
+                <button class="btn btn-secondary" onclick="closeKeyModal()">إلغاء</button>
+                <button class="btn btn-primary" id="saveKeyBtn">حفظ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- بطاقة بيانات الشجرة -->
+    <div class="card">
+        <div class="card-title"><span>📋 بيانات الشجرة والموقع</span></div>
+
+        <label for="variety">صنف الزيتون</label>
+        <select id="variety">
+            <option value="صوراني (إدلب وحلب)">صوراني (إدلب، حلب، حماة)</option>
+            <option value="خضيري (الساحل السوري)">خضيري (اللاذقية وطرطوس)</option>
+            <option value="دعيبلي (الساحل والوسطى)">دعيبلي (اللاذقية، طرطوس، حمص)</option>
+            <option value="زيتي (عفرين وحلب)">زيتي (عفرين وريف حلب)</option>
+            <option value="دان (جنوب سوريا)">دان (درعا، السويداء، ريف دمشق)</option>
+            <option value="قيسي (مائدة)">قيسي (صنف مائدة)</option>
+            <option value="غير محدد">صنف محلي آخر</option>
+        </select>
+
+        <label for="treeAge">عمر الشجرة التقريبي</label>
+        <select id="treeAge">
+            <option value="فتية (1 - 4 سنوات) - تقليم تربية">فتية (1 - 4 سنوات) - تقليم تربية</option>
+            <option value="بالغة مثمرة (5 - 25 سنة) - تقليم إثمار" selected>بالغة مثمرة (5 - 25 سنة) - تقليم إثمار</option>
+            <option value="معمرة (أكثر من 25 سنة) - تقليم تجديد">معمرة (أكثر من 25 سنة) - تقليم تجديد</option>
+        </select>
+
+        <label>نظام الري</label>
+        <div class="radio-group">
+            <div class="radio-option">
+                <input type="radio" name="irrigation" id="irrRain" value="بعل (معتمد على الأمطار)" checked>
+                <label for="irrRain">🌧️ بعل</label>
+            </div>
+            <div class="radio-option">
+                <input type="radio" name="irrigation" id="irrSupp" value="ري تكميلي">
+                <label for="irrSupp">💧 ري تكميلي</label>
+            </div>
+            <div class="radio-option">
+                <input type="radio" name="irrigation" id="irrFull" value="مروي بالكامل">
+                <label for="irrFull">🚿 مروي</label>
+            </div>
+        </div>
+
+        <div class="gps-bar">
+            <span id="gpsStatus">📍 الموقع: غير محدد (اختياري)</span>
+            <button type="button" class="gps-btn" id="getGpsBtn">تحديد موقعي</button>
+        </div>
+    </div>
+
+    <!-- بطاقة الصورة -->
+    <div class="card">
+        <div class="card-title"><span>📷 صورة شجرة الزيتون</span></div>
+        <label class="upload-zone" for="imageInput">
+            <span class="upload-icon">🌳</span>
+            <strong>اضغط لالتقاط صورة للشجرة أو اختيارها</strong>
+            <span style="display:block; font-size:0.8rem; color:#6b7280; margin-top:4px;">يفضل تصوير كامل هيكل الشجرة بوضوح</span>
+        </label>
+        <input type="file" id="imageInput" accept="image/*" capture="environment" style="display:none;">
+
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="treeCanvas"></canvas>
+        </div>
+
+        <div class="view-tabs" id="viewTabs" style="display:none;">
+            <button type="button" class="tab-btn active" id="tabOriginal">الصورة الأصلية</button>
+            <button type="button" class="tab-btn" id="tabGrid">شبكة تحليل الهيكل</button>
+        </div>
+
+        <button type="button" class="btn btn-primary" id="analyzeBtn" style="margin-top:14px;" disabled>
+            🔍 بدء التحليل الزراعي الذكي
+        </button>
+    </div>
+
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div>جاري فحص أغصان الشجرة وإعداد خطة التقليم...</div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+        <div class="card-title"><span>🌿 توصيات الخبير الزراعي</span></div>
+        <div class="result-box" id="resultText"></div>
+        <button type="button" class="btn btn-audio" id="speakBtn">🔊 استماع للتقرير صوتياً</button>
+        <button type="button" class="btn btn-secondary" id="copyBtn">📋 نسخ التوصيات</button>
+    </div>
+</div>
+
+<script>
+    // ========== دوال التشفير البسيط (Base64) ==========
+    function encodeStr(str) { return btoa(unescape(encodeURIComponent(str))); }
+    function decodeStr(str) { 
+        if (!str) return ""; 
+        try { return decodeURIComponent(escape(atob(str))); } catch(e) { return ""; } 
+    }
+
+    // ========== Service Worker ==========
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW registration failed:', err));
+        });
+    }
+
+    // ========== PWA Install ==========
+    let deferredPrompt;
+    const installAppBtn = document.getElementById('installAppBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installAppBtn.style.display = 'inline-block';
+    });
+
+    installAppBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') installAppBtn.style.display = 'none';
+        deferredPrompt = null;
+    });
+
+    // ========== Online/Offline ==========
+    const offlineBanner = document.getElementById('offlineBanner');
+    function updateOnlineStatus() {
+        offlineBanner.style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // ========== العناصر ==========
+    const splash = document.getElementById('splashScreen');
+    const enterBtn = document.getElementById('enterAppBtn');
+    const showSplashBtn = document.getElementById('showSplashBtn');
+    const closeSplashBtn = document.getElementById('closeSplashBtn');
+    const imageInput = document.getElementById('imageInput');
+    const canvas = document.getElementById('treeCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const viewTabs = document.getElementById('viewTabs');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const loader = document.getElementById('loader');
+    const resultCard = document.getElementById('resultCard');
+    const resultText = document.getElementById('resultText');
+
+    // ========== عناصر إدارة المفتاح ==========
+    const keyModal = document.getElementById('keyModal');
+    const keySettingsBtn = document.getElementById('keySettingsBtn');
+    const stepVerifyPin = document.getElementById('stepVerifyPin');
+    const stepSetKey = document.getElementById('stepSetKey');
+    const verifyPinInput = document.getElementById('verifyPinInput');
+    const newApiKeyInput = document.getElementById('newApiKeyInput');
+    const newPinInput = document.getElementById('newPinInput');
+
+    let loadedImage = null;
+    let compressedBase64 = "";
+    let gpsCoords = "";
+    let rawAdvice = "";
+    let cleanAdvice = "";
+
+    // ========== إدارة المفتاح (Modal) ==========
+    function openKeyModal() {
+        keyModal.classList.add('show');
+        const savedPin = localStorage.getItem('dera_admin_pin');
+
+        if (savedPin) {
+            stepVerifyPin.style.display = 'block';
+            stepSetKey.style.display = 'none';
+            verifyPinInput.value = '';
+            setTimeout(() => verifyPinInput.focus(), 100);
+        } else {
+            stepVerifyPin.style.display = 'none';
+            stepSetKey.style.display = 'block';
+            newApiKeyInput.value = '';
+            newPinInput.value = '';
+        }
+    }
+
+    function closeKeyModal() {
+        keyModal.classList.remove('show');
+    }
+
+    keySettingsBtn.addEventListener('click', openKeyModal);
+
+    document.getElementById('verifyPinBtn').addEventListener('click', () => {
+        const savedPin = decodeStr(localStorage.getItem('dera_admin_pin'));
+        if (verifyPinInput.value === savedPin) {
+            stepVerifyPin.style.display = 'none';
+            stepSetKey.style.display = 'block';
+            newApiKeyInput.value = "";
+            newPinInput.value = savedPin;
+            setTimeout(() => newApiKeyInput.focus(), 100);
+        } else {
+            alert("❌ الرقم السري غير صحيح!");
+        }
+    });
+
+    document.getElementById('saveKeyBtn').addEventListener('click', () => {
+        const newKey = newApiKeyInput.value.trim();
+        const newPin = newPinInput.value.trim();
+
+        if (!newKey || !newPin) {
+            alert("⚠️ يرجى ملء جميع الحقول (المفتاح والرقم السري).");
+            return;
+        }
+
+        localStorage.setItem('dera_api_key', encodeStr(newKey));
+        localStorage.setItem('dera_admin_pin', encodeStr(newPin));
+
+        alert("✅ تم حفظ المفتاح والرقم السري بنجاح!");
+        closeKeyModal();
+    });
+
+    // ========== شاشة الترحيب ==========
+    enterBtn.addEventListener('click', () => splash.classList.add('hide'));
+    showSplashBtn.addEventListener('click', () => {
+        splash.classList.remove('hide');
+        closeSplashBtn.style.display = 'flex';
+    });
+    closeSplashBtn.addEventListener('click', () => splash.classList.add('hide'));
+
+    // ========== حفظ/استرجاع بيانات النموذج ==========
+    const FORM_KEY = 'dera_form_data';
+    function saveFormData() {
+        try {
+            const data = {
+                variety: document.getElementById('variety').value,
+                treeAge: document.getElementById('treeAge').value,
+                irrigation: document.querySelector('input[name="irrigation"]:checked').id
+            };
+            localStorage.setItem(FORM_KEY, JSON.stringify(data));
+        } catch (e) { /* ignore */ }
+    }
+    function loadFormData() {
+        try {
+            const data = JSON.parse(localStorage.getItem(FORM_KEY) || '{}');
+            if (data.variety) document.getElementById('variety').value = data.variety;
+            if (data.treeAge) document.getElementById('treeAge').value = data.treeAge;
+            if (data.irrigation) {
+                const radio = document.getElementById(data.irrigation);
+                if (radio) radio.checked = true;
+            }
+        } catch (e) { /* ignore */ }
+    }
+    document.getElementById('variety').addEventListener('change', saveFormData);
+    document.getElementById('treeAge').addEventListener('change', saveFormData);
+    document.querySelectorAll('input[name="irrigation"]').forEach(r => r.addEventListener('change', saveFormData));
+    loadFormData();
+
+    // ========== تحديد الموقع GPS ==========
+    document.getElementById('getGpsBtn').addEventListener('click', function() {
+        const statusEl = document.getElementById('gpsStatus');
+        if (!navigator.geolocation) {
+            statusEl.textContent = "📍 المتصفح لا يدعم تحديد الموقع";
+            return;
+        }
+        this.disabled = true;
+        this.innerHTML = '<span class="mini-spinner"></span> جاري...';
+        statusEl.textContent = "📍 جاري تحديد الإحداثيات...";
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                const lat = pos.coords.latitude.toFixed(4);
+                const lon = pos.coords.longitude.toFixed(4);
+                gpsCoords = `خط عرض ${lat}, خط طول ${lon}`;
+                statusEl.textContent = `📍 تم التحديد (${lat}, ${lon})`;
+                this.disabled = false;
+                this.textContent = "تحديد موقعي";
+            },
+            (err) => {
+                const msg = err.code === 1 ? "تم رفض الإذن" : "تعذر الوصول للموقع";
+                statusEl.textContent = `📍 ${msg}`;
+                this.disabled = false;
+                this.textContent = "تحديد موقعي";
+            },
+            { timeout: 10000, enableHighAccuracy: true }
+        );
+    });
+
+    // ========== معالجة الصورة ورسم الشبكة ==========
+    function drawTreeCanvas(showGrid = false) {
+        if (!loadedImage) return;
+        const maxWidth = 800;
+        const scale = Math.min(1, maxWidth / loadedImage.width);
+        canvas.width = loadedImage.width * scale;
+        canvas.height = loadedImage.height * scale;
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
+
+        if (showGrid) {
+            ctx.strokeStyle = 'rgba(229, 169, 60, 0.75)';
+            ctx.lineWidth = 2;
+            const cols = 3, rows = 3;
+            for (let i = 1; i < cols; i++) {
+                ctx.beginPath();
+                ctx.moveTo((canvas.width / cols) * i, 0);
+                ctx.lineTo((canvas.width / cols) * i, canvas.height);
+                ctx.stroke();
+            }
+            for (let j = 1; j < rows; j++) {
+                ctx.beginPath();
+                ctx.moveTo(0, (canvas.height / rows) * j);
+                ctx.lineTo(canvas.width, (canvas.height / rows) * j);
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(30, 70, 32, 0.75)';
+            ctx.fillRect(10, 10, 165, 26);
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 13px sans-serif';
+            ctx.fillText('شبكة توازن التاج والجذع', 18, 28);
+        }
+    }
+
+    imageInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+            alert("يرجى اختيار ملف صورة صالح.");
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            const img = new Image();
+            img.onload = () => {
+                loadedImage = img;
+                drawTreeCanvas(false);
+                compressedBase64 = canvas.toDataURL('image/jpeg', 0.82).split(',')[1];
+                canvasWrapper.style.display = 'block';
+                viewTabs.style.display = 'flex';
+                document.getElementById('tabOriginal').classList.add('active');
+                document.getElementById('tabGrid').classList.remove('active');
+                analyzeBtn.disabled = false;
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    document.getElementById('tabOriginal').addEventListener('click', function() {
+        this.classList.add('active');
+        document.getElementById('tabGrid').classList.remove('active');
+        drawTreeCanvas(false);
+    });
+
+    document.getElementById('tabGrid').addEventListener('click', function() {
+        this.classList.add('active');
+        document.getElementById('tabOriginal').classList.remove('active');
+        drawTreeCanvas(true);
+    });
+
+    // ========== تحليل الذكاء الاصطناعي (Gemini API - gemini-3.5-flash-lite) ==========
+    analyzeBtn.addEventListener('click', async () => {
+        const apiKey = decodeStr(localStorage.getItem('dera_api_key'));
+        if (!apiKey) {
+            alert("⚠️ يرجى إدخال مفتاح API أولاً من أيقونة الإعدادات (⚙️) في الأعلى.");
+            openKeyModal();
+            return;
+        }
+        if (!compressedBase64) return;
+
+        const variety = document.getElementById('variety').value;
+        const treeAge = document.getElementById('treeAge').value;
+        const irrigation = document.querySelector('input[name="irrigation"]:checked').value;
+
+        const prompt = `أنت خبير زراعي سوري متخصص في تقليم ورعاية أشجار الزيتون.
+حلل صورة شجرة الزيتون المرفقة بناءً على المعطيات التالية:
+- الصنف: ${variety}
+- العمر ونوع التقليم المطلوب: ${treeAge}
+- نظام الري: ${irrigation}
+- الموقع الجغرافي: ${gpsCoords || 'غير محدد (سوريا)'}
+
+يرجى تقديم خطة تقليم عملية ومختصرة باللغة العربية تتضمن:
+1. تقييم الحالة العامة لهيكل الشجرة وكثافة التاج.
+2. الأغصان الواجب إزالتها فوراً (اليابسة، المريضة، المتشابكة، الأفرع المائية، والسرطانات).
+3. طريقة فتح قلب الشجرة للتهوية والإضاءة بما يناسب الصنف ونظام الري.
+4. نصائح وقائية بعد التقليم (تطهير الجروح، التسميد، أو الرش الوقائي).`;
+
+        analyzeBtn.disabled = true;
+        loader.style.display = 'block';
+        resultCard.style.display = 'none';
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inline_data: { mime_type: 'image/jpeg', data: compressedBase64 } }
+                        ]
+                    }]
+                })
+            });
+
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error?.message || 'فشل الاتصال بخدمة الذكاء الاصطناعي');
+            }
+
+            rawAdvice = data.candidates?.[0]?.content?.parts?.[0]?.text || 'لم يتم الحصول على نتيجة.';
+            cleanAdvice = rawAdvice.replace(/[*#_`]/g, '');
+            resultText.textContent = cleanAdvice;
+            resultCard.style.display = 'block';
+            resultCard.scrollIntoView({ behavior: 'smooth' });
+        } catch (err) {
+            alert(`❌ حدث خطأ أثناء التحليل: ${err.message}`);
+        } finally {
+            loader.style.display = 'none';
+            analyzeBtn.disabled = false;
+        }
+    });
+
+    // ========== القراءة الصوتية والنسخ ==========
+    const speakBtn = document.getElementById('speakBtn');
+    speakBtn.addEventListener('click', () => {
+        if (!cleanAdvice) return;
+        if (!('speechSynthesis' in window)) {
+            alert("المتصفح لا يدعم القراءة الصوتية.");
+            return;
+        }
+        if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.cancel();
+            speakBtn.textContent = '🔊 استماع للتقرير صوتياً';
+            return;
+        }
+        const utterance = new SpeechSynthesisUtterance(cleanAdvice);
+        utterance.lang = 'ar-SA';
+        utterance.rate = 0.95;
+        utterance.onend = () => { speakBtn.textContent = '🔊 استماع للتقرير صوتياً'; };
+        speakBtn.textContent = '⏹️ إيقاف الصوت';
+        window.speechSynthesis.speak(utterance);
+    });
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+        if (!cleanAdvice) return;
+        try {
+            await navigator.clipboard.writeText(cleanAdvice);
+            alert("✅ تم نسخ التوصيات إلى الحافظة!");
+        } catch (e) {
+            alert("تعذر النسخ التلقائي.");
+        }
+    });
+</script>
+</body>
+</html>
